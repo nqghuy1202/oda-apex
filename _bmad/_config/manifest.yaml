@@ -1,0 +1,40 @@
+installation:
+  version: 6.6.0
+  installDate: 2026-05-05T02:25:24.270Z
+  lastUpdated: 2026-05-05T02:39:36.518Z
+modules:
+  - name: core
+    version: 6.6.0
+    installDate: 2026-05-05T02:25:24.217Z
+    lastUpdated: 2026-05-05T02:39:36.448Z
+    source: built-in
+    npmPackage: null
+    repoUrl: null
+  - name: bmm
+    version: 6.6.0
+    installDate: 2026-05-05T02:25:24.176Z
+    lastUpdated: 2026-05-05T02:39:36.449Z
+    source: built-in
+    npmPackage: null
+    repoUrl: null
+  - name: bmb
+    version: v1.7.0
+    installDate: 2026-05-05T02:39:36.311Z
+    lastUpdated: 2026-05-05T02:39:36.484Z
+    source: external
+    npmPackage: bmad-builder
+    repoUrl: https://github.com/bmad-code-org/bmad-builder
+    channel: stable
+    sha: 86033fc9aeae2ca6d52c7cdb675c1f4bf17fc1c1
+  - name: cis
+    version: v0.2.0
+    installDate: 2026-05-05T02:39:36.370Z
+    lastUpdated: 2026-05-05T02:39:36.518Z
+    source: external
+    npmPackage: bmad-creative-intelligence-suite
+    repoUrl: https://github.com/bmad-code-org/bmad-module-creative-intelligence-suite
+    channel: stable
+    sha: 14a63b893c07173b7a6cfe0fb6a9a72ba51d3cf1
+ides:
+  - claude-code
+  - gemini

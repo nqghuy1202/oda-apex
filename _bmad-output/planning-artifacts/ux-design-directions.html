@@ -1,0 +1,752 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GreenSys Widget — Design Directions</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; background: #F4F5F7; color: #1A1A2E; }
+
+  /* ── PAGE LAYOUT ── */
+  .page-header { background: #1A1A2E; color: white; padding: 24px 40px; }
+  .page-header h1 { font-size: 20px; font-weight: 600; }
+  .page-header p  { font-size: 13px; color: #9DA5B4; margin-top: 4px; }
+
+  .tabs-bar { background: white; border-bottom: 1px solid #E2E4E9; padding: 0 40px; display: flex; gap: 0; }
+  .tab-btn  { padding: 14px 20px; font-size: 13px; font-weight: 500; color: #6B7280; cursor: pointer; border: none; background: none; border-bottom: 3px solid transparent; transition: all .2s; }
+  .tab-btn:hover  { color: #1A1A2E; }
+  .tab-btn.active { color: #C74634; border-bottom-color: #C74634; }
+
+  .tab-panel { display: none; }
+  .tab-panel.active { display: flex; }
+
+  .main-area { padding: 40px; display: flex; gap: 40px; min-height: calc(100vh - 120px); }
+
+  /* ── DIRECTION PANEL ── */
+  .direction-info { width: 280px; flex-shrink: 0; }
+  .direction-info h2 { font-size: 16px; font-weight: 600; margin-bottom: 8px; }
+  .direction-info .desc { font-size: 13px; color: #6B7280; line-height: 1.6; margin-bottom: 20px; }
+  .direction-info .tag { display: inline-block; padding: 4px 10px; border-radius: 12px; font-size: 11px; font-weight: 500; margin: 2px 2px 2px 0; }
+  .tag-green  { background: #D1FAE5; color: #065F46; }
+  .tag-blue   { background: #DBEAFE; color: #1E40AF; }
+  .tag-orange { background: #FEF3C7; color: #92400E; }
+  .tag-gray   { background: #F3F4F6; color: #374151; }
+
+  .state-switcher { margin-top: 24px; }
+  .state-switcher h3 { font-size: 12px; font-weight: 600; color: #9DA5B4; text-transform: uppercase; letter-spacing: .06em; margin-bottom: 10px; }
+  .state-btn { display: block; width: 100%; text-align: left; padding: 9px 12px; font-size: 13px; color: #374151; background: white; border: 1px solid #E5E7EB; border-radius: 6px; cursor: pointer; margin-bottom: 6px; transition: all .15s; }
+  .state-btn:hover  { border-color: #C74634; color: #C74634; }
+  .state-btn.active { background: #FEF2F2; border-color: #C74634; color: #C74634; font-weight: 500; }
+
+  .mockup-stage { flex: 1; background: #E8EAED; border-radius: 12px; position: relative; min-height: 560px; overflow: hidden; display: flex; align-items: flex-end; justify-content: flex-end; padding: 0; }
+  .apex-bg { position: absolute; inset: 0; }
+  .apex-topbar { position: absolute; top: 0; left: 0; right: 0; height: 48px; background: #1A1A2E; display: flex; align-items: center; padding: 0 20px; gap: 8px; }
+  .apex-topbar .dot { width: 8px; height: 8px; border-radius: 50%; }
+  .apex-topbar .logo-text { color: white; font-size: 13px; font-weight: 600; margin-left: 8px; }
+  .apex-topbar .nav-item { color: rgba(255,255,255,.6); font-size: 12px; margin-left: 16px; }
+  .apex-sidebar { position: absolute; top: 48px; left: 0; bottom: 0; width: 200px; background: #F9FAFB; border-right: 1px solid #E5E7EB; }
+  .apex-sidebar .menu-item { padding: 10px 16px; font-size: 12px; color: #6B7280; border-left: 3px solid transparent; }
+  .apex-sidebar .menu-item.active { background: #FEF2F2; color: #C74634; border-left-color: #C74634; font-weight: 500; }
+  .apex-content { position: absolute; top: 48px; left: 200px; right: 0; bottom: 0; padding: 20px; }
+  .apex-content .page-title { font-size: 16px; font-weight: 600; color: #1A1A2E; margin-bottom: 12px; }
+  .apex-content .breadcrumb { font-size: 11px; color: #9DA5B4; margin-bottom: 16px; }
+  .apex-content .card { background: white; border-radius: 8px; border: 1px solid #E5E7EB; padding: 16px; margin-bottom: 12px; }
+  .apex-content .card h4 { font-size: 12px; font-weight: 600; color: #374151; margin-bottom: 8px; }
+  .apex-content .field-row { display: flex; gap: 12px; margin-bottom: 8px; }
+  .apex-content .field { flex: 1; }
+  .apex-content .field label { display: block; font-size: 11px; color: #9DA5B4; margin-bottom: 3px; }
+  .apex-content .field .input-mock { height: 28px; background: #F9FAFB; border: 1px solid #E5E7EB; border-radius: 4px; }
+
+  /* ── WIDGET STATES CONTAINER ── */
+  .widget-container { position: absolute; bottom: 20px; right: 20px; z-index: 10; }
+
+  /* ════════════════════════════════════════
+     DIRECTION 1: Oracle Classic
+  ════════════════════════════════════════ */
+  .d1-trigger { width: 52px; height: 52px; border-radius: 50%; background: #C74634; border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 12px rgba(199,70,52,.4); transition: transform .2s; }
+  .d1-trigger:hover { transform: scale(1.05); }
+  .d1-trigger svg { width: 24px; height: 24px; fill: white; }
+
+  .d1-panel { width: 400px; background: white; border-radius: 8px; box-shadow: 0 8px 32px rgba(0,0,0,.18); overflow: hidden; }
+  .d1-header { background: #1B1C2E; padding: 14px 16px; display: flex; align-items: center; justify-content: space-between; }
+  .d1-header .title { color: white; font-size: 14px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+  .d1-header .title-dot { width: 8px; height: 8px; border-radius: 50%; background: #4ADE80; }
+  .d1-header .close-btn { background: rgba(255,255,255,.15); border: none; color: white; width: 24px; height: 24px; border-radius: 4px; cursor: pointer; font-size: 14px; display: flex; align-items: center; justify-content: center; }
+  .d1-body { padding: 16px; max-height: 460px; overflow-y: auto; }
+  .d1-greeting { font-size: 13px; color: #374151; line-height: 1.5; margin-bottom: 14px; }
+  .d1-section-label { font-size: 11px; font-weight: 600; color: #9DA5B4; text-transform: uppercase; letter-spacing: .06em; margin-bottom: 8px; }
+  .d1-module-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 16px; }
+  .d1-module-btn { padding: 10px 12px; background: #F9FAFB; border: 1px solid #E5E7EB; border-radius: 6px; font-size: 12px; font-weight: 500; color: #374151; cursor: pointer; text-align: left; transition: all .15s; }
+  .d1-module-btn:hover { border-color: #C74634; color: #C74634; background: #FEF2F2; }
+  .d1-question-list { display: flex; flex-direction: column; gap: 6px; }
+  .d1-q-btn { padding: 10px 12px; background: #F9FAFB; border: 1px solid #E5E7EB; border-radius: 6px; font-size: 12px; color: #374151; cursor: pointer; text-align: left; transition: all .15s; line-height: 1.4; }
+  .d1-q-btn:hover { border-color: #C74634; background: #FEF2F2; color: #C74634; }
+  .d1-back-btn { font-size: 11px; color: #9DA5B4; background: none; border: none; cursor: pointer; margin-bottom: 12px; display: flex; align-items: center; gap: 4px; }
+  .d1-back-btn:hover { color: #374151; }
+  .d1-loading { display: flex; flex-direction: column; gap: 8px; padding: 16px 0; }
+  .d1-dots { display: flex; gap: 5px; }
+  .d1-dot { width: 8px; height: 8px; border-radius: 50%; background: #C74634; animation: bounce 1.2s infinite; }
+  .d1-dot:nth-child(2) { animation-delay: .2s; }
+  .d1-dot:nth-child(3) { animation-delay: .4s; }
+  @keyframes bounce { 0%,80%,100% { transform: scale(.7); opacity:.5 } 40% { transform: scale(1); opacity:1 } }
+  .d1-loading-text { font-size: 12px; color: #9DA5B4; font-style: italic; }
+  .d1-response { font-size: 13px; color: #374151; line-height: 1.6; }
+  .d1-response .q-label { background: #F3F4F6; border-radius: 6px; padding: 8px 12px; font-weight: 500; margin-bottom: 12px; font-size: 12px; color: #6B7280; }
+  .d1-response ol { padding-left: 16px; margin: 8px 0; }
+  .d1-response ol li { margin-bottom: 8px; }
+  .d1-action-group { margin-top: 16px; }
+  .d1-action-label { font-size: 11px; font-weight: 600; color: #9DA5B4; text-transform: uppercase; letter-spacing: .06em; margin-bottom: 8px; }
+  .d1-action-btn { display: inline-block; padding: 6px 12px; background: #C74634; color: white; border-radius: 4px; font-size: 11px; font-weight: 500; margin: 3px 3px 3px 0; cursor: pointer; border: none; transition: background .15s; }
+  .d1-action-btn:hover { background: #A83528; }
+  .d1-edge { text-align: center; padding: 20px 0; }
+  .d1-edge-icon { font-size: 32px; margin-bottom: 8px; }
+  .d1-edge-msg { font-size: 13px; color: #6B7280; line-height: 1.5; margin-bottom: 14px; }
+  .d1-ticket-btn { padding: 8px 16px; background: #1B1C2E; color: white; border: none; border-radius: 6px; font-size: 12px; font-weight: 500; cursor: pointer; }
+
+  /* ════════════════════════════════════════
+     DIRECTION 2: APEX Native
+  ════════════════════════════════════════ */
+  .d2-trigger { width: 48px; height: 48px; border-radius: 4px; background: #3D3D3D; border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 6px rgba(0,0,0,.25); }
+  .d2-trigger svg { width: 20px; height: 20px; fill: white; }
+  .d2-panel { width: 400px; background: white; border-radius: 4px; box-shadow: 0 2px 16px rgba(0,0,0,.14); border: 1px solid #D1D5DB; overflow: hidden; }
+  .d2-header { background: #3D3D3D; padding: 12px 16px; display: flex; align-items: center; justify-content: space-between; }
+  .d2-header .title { color: white; font-size: 13px; font-weight: 500; }
+  .d2-header .close-btn { background: none; border: none; color: rgba(255,255,255,.7); cursor: pointer; font-size: 16px; }
+  .d2-body { padding: 14px 16px; max-height: 460px; overflow-y: auto; }
+  .d2-divider { height: 1px; background: #F3F4F6; margin: 12px -16px; }
+  .d2-section-label { font-size: 11px; color: #6B7280; font-weight: 500; margin-bottom: 8px; }
+  .d2-module-list { display: flex; flex-direction: column; gap: 4px; margin-bottom: 12px; }
+  .d2-module-btn { padding: 8px 10px; background: none; border: 1px solid #E5E7EB; border-radius: 2px; font-size: 12px; color: #374151; cursor: pointer; text-align: left; display: flex; align-items: center; gap: 6px; }
+  .d2-module-btn:hover { background: #F3F4F6; }
+  .d2-module-btn .icon { width: 16px; height: 16px; background: #E5E7EB; border-radius: 2px; flex-shrink: 0; }
+  .d2-q-btn { display: block; width: 100%; padding: 8px 10px; background: none; border: 1px solid #E5E7EB; border-radius: 2px; font-size: 12px; color: #374151; cursor: pointer; text-align: left; margin-bottom: 4px; }
+  .d2-q-btn:hover { background: #F3F4F6; border-color: #9DA5B4; }
+  .d2-response { font-size: 12px; color: #374151; line-height: 1.6; }
+  .d2-response .q-label { font-size: 11px; color: #9DA5B4; font-weight: 500; margin-bottom: 8px; padding-bottom: 6px; border-bottom: 1px solid #F3F4F6; }
+  .d2-response ol { padding-left: 14px; margin: 8px 0; }
+  .d2-response ol li { margin-bottom: 6px; }
+  .d2-action-btn { display: inline-block; padding: 4px 10px; background: #3D3D3D; color: white; border-radius: 2px; font-size: 11px; margin: 3px 3px 3px 0; cursor: pointer; border: none; }
+  .d2-action-btn:hover { background: #1A1A1A; }
+  .d2-loading-text { font-size: 12px; color: #9DA5B4; font-style: italic; padding: 12px 0; }
+  .d2-dots { display: flex; gap: 4px; margin-bottom: 6px; }
+  .d2-dot { width: 7px; height: 7px; border-radius: 50%; background: #6B7280; animation: bounce 1.2s infinite; }
+  .d2-dot:nth-child(2) { animation-delay: .2s; }
+  .d2-dot:nth-child(3) { animation-delay: .4s; }
+  .d2-ticket-btn { padding: 6px 12px; background: white; color: #374151; border: 1px solid #D1D5DB; border-radius: 2px; font-size: 11px; cursor: pointer; margin-top: 8px; }
+
+  /* ════════════════════════════════════════
+     DIRECTION 3: Modern Elevated
+  ════════════════════════════════════════ */
+  .d3-trigger { width: 52px; height: 52px; border-radius: 16px; background: white; border: 2px solid #C74634; cursor: pointer; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 16px rgba(0,0,0,.12); transition: all .2s; }
+  .d3-trigger:hover { background: #C74634; box-shadow: 0 6px 20px rgba(199,70,52,.3); }
+  .d3-trigger:hover svg { fill: white; }
+  .d3-trigger svg { width: 22px; height: 22px; fill: #C74634; transition: fill .2s; }
+  .d3-panel { width: 400px; background: white; border-radius: 16px; box-shadow: 0 16px 48px rgba(0,0,0,.14); overflow: hidden; }
+  .d3-header { background: white; padding: 16px 20px; border-bottom: 3px solid #C74634; display: flex; align-items: center; justify-content: space-between; }
+  .d3-header .title { font-size: 15px; font-weight: 700; color: #1A1A2E; }
+  .d3-header .subtitle { font-size: 11px; color: #9DA5B4; }
+  .d3-header .close-btn { background: #F3F4F6; border: none; color: #6B7280; width: 28px; height: 28px; border-radius: 50%; cursor: pointer; font-size: 14px; }
+  .d3-body { padding: 20px; max-height: 460px; overflow-y: auto; }
+  .d3-module-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
+  .d3-module-btn { padding: 14px; background: #F9FAFB; border: 2px solid transparent; border-radius: 10px; font-size: 12px; font-weight: 500; color: #374151; cursor: pointer; text-align: center; transition: all .15s; }
+  .d3-module-btn:hover { border-color: #C74634; background: #FEF2F2; color: #C74634; }
+  .d3-module-icon { font-size: 20px; display: block; margin-bottom: 4px; }
+  .d3-q-card { padding: 12px 14px; background: #F9FAFB; border: 2px solid transparent; border-radius: 10px; font-size: 12px; color: #374151; cursor: pointer; margin-bottom: 8px; line-height: 1.4; transition: all .15s; }
+  .d3-q-card:hover { border-color: #C74634; background: #FEF2F2; }
+  .d3-back { font-size: 12px; color: #9DA5B4; background: none; border: none; cursor: pointer; margin-bottom: 14px; display: flex; align-items: center; gap: 4px; }
+  .d3-loading { padding: 20px 0; text-align: center; }
+  .d3-spinner { width: 32px; height: 32px; border: 3px solid #FEE2E2; border-top-color: #C74634; border-radius: 50%; animation: spin 0.8s linear infinite; margin: 0 auto 10px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .d3-loading-text { font-size: 12px; color: #9DA5B4; font-style: italic; }
+  .d3-response { font-size: 13px; color: #374151; line-height: 1.6; }
+  .d3-response .q-bubble { background: #FEF2F2; border-radius: 10px; padding: 10px 14px; font-size: 12px; color: #C74634; font-weight: 500; margin-bottom: 14px; }
+  .d3-response ol { padding-left: 16px; margin: 8px 0; }
+  .d3-response ol li { margin-bottom: 10px; }
+  .d3-action-section { background: #F9FAFB; border-radius: 10px; padding: 12px 14px; margin-top: 14px; }
+  .d3-action-label { font-size: 11px; color: #9DA5B4; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; margin-bottom: 8px; }
+  .d3-action-btn { display: inline-flex; align-items: center; gap: 4px; padding: 6px 12px; background: #C74634; color: white; border-radius: 20px; font-size: 11px; font-weight: 500; margin: 3px; cursor: pointer; border: none; transition: background .15s; }
+  .d3-action-btn:hover { background: #A83528; }
+  .d3-edge { text-align: center; padding: 24px 0; }
+  .d3-edge-icon { width: 48px; height: 48px; background: #FEF2F2; border-radius: 50%; margin: 0 auto 12px; display: flex; align-items: center; justify-content: center; font-size: 22px; }
+  .d3-edge-msg { font-size: 13px; color: #6B7280; line-height: 1.5; margin-bottom: 16px; }
+  .d3-ticket-btn { padding: 10px 20px; background: #C74634; color: white; border: none; border-radius: 20px; font-size: 12px; font-weight: 500; cursor: pointer; }
+
+  /* ════════════════════════════════════════
+     DIRECTION 4: Compact Pro
+  ════════════════════════════════════════ */
+  .d4-trigger { width: 44px; height: 44px; border-radius: 8px; background: linear-gradient(135deg, #1B1C2E, #374151); border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; box-shadow: 0 3px 10px rgba(0,0,0,.3); }
+  .d4-trigger svg { width: 20px; height: 20px; fill: #C74634; }
+  .d4-panel { width: 360px; background: white; border-radius: 8px; box-shadow: 0 8px 28px rgba(0,0,0,.18); overflow: hidden; border: 1px solid #E5E7EB; }
+  .d4-header { background: linear-gradient(135deg, #1B1C2E, #2D3748); padding: 11px 14px; display: flex; align-items: center; justify-content: space-between; }
+  .d4-header .title { color: white; font-size: 13px; font-weight: 600; }
+  .d4-header .badge { background: #C74634; color: white; font-size: 9px; font-weight: 700; padding: 2px 6px; border-radius: 10px; text-transform: uppercase; letter-spacing: .05em; }
+  .d4-header .close-btn { background: none; border: none; color: rgba(255,255,255,.6); cursor: pointer; font-size: 15px; }
+  .d4-body { padding: 12px 14px; max-height: 420px; overflow-y: auto; }
+  .d4-module-row { display: flex; gap: 6px; margin-bottom: 12px; }
+  .d4-module-chip { padding: 5px 10px; background: #F3F4F6; border: 1px solid #E5E7EB; border-radius: 14px; font-size: 11px; font-weight: 500; color: #374151; cursor: pointer; transition: all .15s; }
+  .d4-module-chip:hover, .d4-module-chip.active { background: #1B1C2E; color: white; border-color: #1B1C2E; }
+  .d4-divider { height: 1px; background: #F3F4F6; margin: 0 -14px 10px; }
+  .d4-q-list { display: flex; flex-direction: column; gap: 4px; }
+  .d4-q-item { padding: 7px 10px; background: #F9FAFB; border-left: 3px solid transparent; font-size: 11px; color: #374151; cursor: pointer; border-radius: 0 4px 4px 0; transition: all .12s; line-height: 1.4; }
+  .d4-q-item:hover { border-left-color: #C74634; background: #FEF2F2; color: #C74634; }
+  .d4-loading { padding: 10px 0; }
+  .d4-dots { display: flex; gap: 4px; margin-bottom: 5px; }
+  .d4-dot { width: 6px; height: 6px; border-radius: 50%; background: #C74634; animation: bounce 1.2s infinite; }
+  .d4-dot:nth-child(2) { animation-delay: .2s; }
+  .d4-dot:nth-child(3) { animation-delay: .4s; }
+  .d4-loading-text { font-size: 11px; color: #9DA5B4; font-style: italic; }
+  .d4-response { font-size: 12px; color: #374151; line-height: 1.6; }
+  .d4-response .q-tag { font-size: 10px; font-weight: 600; color: #9DA5B4; text-transform: uppercase; letter-spacing: .06em; margin-bottom: 6px; }
+  .d4-response ol { padding-left: 14px; margin: 6px 0; }
+  .d4-response ol li { margin-bottom: 6px; }
+  .d4-action-row { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 10px; padding-top: 10px; border-top: 1px solid #F3F4F6; }
+  .d4-action-btn { padding: 4px 9px; background: #1B1C2E; color: white; border-radius: 3px; font-size: 10px; font-weight: 500; cursor: pointer; border: none; }
+  .d4-action-btn:hover { background: #C74634; }
+  .d4-edge-msg { font-size: 12px; color: #6B7280; line-height: 1.5; padding: 10px 0; }
+  .d4-ticket-btn { padding: 6px 14px; background: #C74634; color: white; border: none; border-radius: 4px; font-size: 11px; font-weight: 500; cursor: pointer; margin-top: 8px; }
+
+  /* ── HIDDEN STATES ── */
+  .state { display: none; }
+  .state.visible { display: block; }
+  .trigger-only { display: flex; justify-content: flex-end; align-items: flex-end; height: 80px; padding: 16px; }
+</style>
+</head>
+<body>
+
+<div class="page-header">
+  <h1>GreenSys Widget — Design Directions</h1>
+  <p>4 hướng thiết kế cho floating chat widget | Oracle APEX 24.2 | Chọn direction phù hợp nhất</p>
+</div>
+
+<div class="tabs-bar">
+  <button class="tab-btn active" onclick="switchTab(1)">Direction 1 · Oracle Classic</button>
+  <button class="tab-btn" onclick="switchTab(2)">Direction 2 · APEX Native</button>
+  <button class="tab-btn" onclick="switchTab(3)">Direction 3 · Modern Elevated</button>
+  <button class="tab-btn" onclick="switchTab(4)">Direction 4 · Compact Pro</button>
+</div>
+
+<!-- ═══════════════════════════════════════ DIRECTION 1 ═══════════════════════════════════════ -->
+<div id="tab-1" class="tab-panel active">
+  <div class="main-area">
+    <div class="direction-info">
+      <h2>Direction 1 · Oracle Classic</h2>
+      <div class="desc">Gần nhất với Oracle Digital Assistant trên oracle.com. Header tối, nền trắng, accent đỏ Oracle. Cảm giác quen thuộc, enterprise, đáng tin cậy ngay từ lần đầu.</div>
+      <span class="tag tag-green">Familiar UX</span>
+      <span class="tag tag-blue">Enterprise Feel</span>
+      <span class="tag tag-orange">High Trust</span>
+      <div class="state-switcher">
+        <h3>Trạng thái</h3>
+        <button class="state-btn" onclick="showState('d1','trigger')">Trigger button (đóng)</button>
+        <button class="state-btn active" onclick="showState('d1','modules')">Panel mở — Module selection</button>
+        <button class="state-btn" onclick="showState('d1','questions')">Panel — Danh sách câu hỏi</button>
+        <button class="state-btn" onclick="showState('d1','loading')">Loading state</button>
+        <button class="state-btn" onclick="showState('d1','response')">Response + Action Buttons</button>
+        <button class="state-btn" onclick="showState('d1','edge')">Edge case — Không tìm thấy</button>
+      </div>
+    </div>
+    <div class="mockup-stage">
+      <div class="apex-bg">
+        <div class="apex-topbar">
+          <div class="dot" style="background:#4ADE80"></div>
+          <div class="dot" style="background:#FBBF24"></div>
+          <div class="dot" style="background:#F87171"></div>
+          <span class="logo-text">GreenSys — Oracle APEX</span>
+          <span class="nav-item">Sản xuất</span>
+          <span class="nav-item">CRM</span>
+          <span class="nav-item">Báo cáo</span>
+        </div>
+        <div class="apex-sidebar">
+          <div class="menu-item active">Kế hoạch SX</div>
+          <div class="menu-item">Lệnh sản xuất</div>
+          <div class="menu-item">Phiếu nhập</div>
+          <div class="menu-item">Nhật ký SX</div>
+        </div>
+        <div class="apex-content">
+          <div class="breadcrumb">Trang chủ / Sản xuất / Kế hoạch</div>
+          <div class="page-title">Kế hoạch sản xuất</div>
+          <div class="card">
+            <h4>Thông tin đơn hàng</h4>
+            <div class="field-row">
+              <div class="field"><label>Mã đơn hàng</label><div class="input-mock"></div></div>
+              <div class="field"><label>Ngày tạo</label><div class="input-mock"></div></div>
+            </div>
+            <div class="field-row">
+              <div class="field"><label>Sản phẩm</label><div class="input-mock"></div></div>
+              <div class="field"><label>Số lượng</label><div class="input-mock"></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="widget-container">
+        <!-- TRIGGER -->
+        <div id="d1-trigger" class="state visible trigger-only">
+          <button class="d1-trigger">
+            <svg viewBox="0 0 24 24"><path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm0 14H6l-2 2V4h16v12z"/></svg>
+          </button>
+        </div>
+        <!-- MODULES -->
+        <div id="d1-modules" class="state visible">
+          <div class="d1-panel">
+            <div class="d1-header">
+              <div class="title"><div class="title-dot"></div>GreenSys Assistant</div>
+              <button class="d1-close-btn close-btn">×</button>
+            </div>
+            <div class="d1-body">
+              <div class="d1-greeting">Xin chào! Bạn cần hỗ trợ về module nào?</div>
+              <div class="d1-section-label">Chọn module</div>
+              <div class="d1-module-grid">
+                <button class="d1-module-btn">📦 Sản xuất</button>
+                <button class="d1-module-btn">🤝 CRM</button>
+                <button class="d1-module-btn">📊 Báo cáo</button>
+                <button class="d1-module-btn">⚙️ Hệ thống</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <!-- QUESTIONS -->
+        <div id="d1-questions" class="state">
+          <div class="d1-panel">
+            <div class="d1-header">
+              <div class="title"><div class="title-dot"></div>GreenSys — Sản xuất</div>
+              <button class="close-btn">×</button>
+            </div>
+            <div class="d1-body">
+              <button class="d1-back-btn">← Đổi module</button>
+              <div class="d1-section-label">Câu hỏi thường gặp</div>
+              <div class="d1-question-list">
+                <button class="d1-q-btn">Cách tạo phiếu nhập sản xuất?</button>
+                <button class="d1-q-btn">Quy trình tạo lệnh sản xuất từ đầu?</button>
+                <button class="d1-q-btn">Cách ghi nhận nhật ký sản xuất?</button>
+                <button class="d1-q-btn">Tạo kế hoạch sản xuất theo đơn hàng?</button>
+                <button class="d1-q-btn">Xem báo cáo tiến độ sản xuất ở đâu?</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <!-- LOADING -->
+        <div id="d1-loading" class="state">
+          <div class="d1-panel">
+            <div class="d1-header">
+              <div class="title"><div class="title-dot"></div>GreenSys — Sản xuất</div>
+              <button class="close-btn">×</button>
+            </div>
+            <div class="d1-body">
+              <div class="d1-response"><div class="q-label">Cách tạo phiếu nhập sản xuất?</div></div>
+              <div class="d1-loading">
+                <div class="d1-dots"><div class="d1-dot"></div><div class="d1-dot"></div><div class="d1-dot"></div></div>
+                <div class="d1-loading-text">Đang tìm kiếm tài liệu...</div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <!-- RESPONSE -->
+        <div id="d1-response" class="state">
+          <div class="d1-panel">
+            <div class="d1-header">
+              <div class="title"><div class="title-dot"></div>GreenSys — Sản xuất</div>
+              <button class="close-btn">×</button>
+            </div>
+            <div class="d1-body">
+              <div class="d1-response">
+                <div class="q-label">Cách tạo phiếu nhập sản xuất?</div>
+                <p style="margin-bottom:8px;font-weight:500;">Để tạo phiếu nhập sản xuất, bạn cần thực hiện theo thứ tự sau:</p>
+                <ol>
+                  <li>Tạo định mức sản phẩm</li>
+                  <li>Tạo đơn hàng bán</li>
+                  <li>Tạo kế hoạch sản xuất với đơn hàng bán</li>
+                  <li>Tạo lệnh sản xuất</li>
+                  <li>Ghi nhận lệnh sản xuất</li>
+                  <li>Tạo phiếu nhập sản xuất</li>
+                </ol>
+                <div class="d1-action-group">
+                  <div class="d1-action-label">Thực hiện ngay</div>
+                  <button class="d1-action-btn">Tạo định mức</button>
+                  <button class="d1-action-btn">Tạo đơn hàng bán</button>
+                  <button class="d1-action-btn">Tạo kế hoạch SX</button>
+                  <button class="d1-action-btn">Tạo lệnh SX</button>
+                  <button class="d1-action-btn">Tạo phiếu nhập</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <!-- EDGE CASE -->
+        <div id="d1-edge" class="state">
+          <div class="d1-panel">
+            <div class="d1-header">
+              <div class="title"><div class="title-dot"></div>GreenSys — Sản xuất</div>
+              <button class="close-btn">×</button>
+            </div>
+            <div class="d1-body">
+              <div class="d1-edge">
+                <div class="d1-edge-icon">🔍</div>
+                <div class="d1-edge-msg">Tôi không tìm thấy thông tin về vấn đề này trong tài liệu hiện có. Đây có thể là lỗi kỹ thuật cần đội Support xem xét.</div>
+                <button class="d1-ticket-btn">Tạo ticket Support</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════ DIRECTION 2 ═══════════════════════════════════════ -->
+<div id="tab-2" class="tab-panel">
+  <div class="main-area">
+    <div class="direction-info">
+      <h2>Direction 2 · APEX Native</h2>
+      <div class="desc">Hòa vào APEX hoàn toàn. Góc vuông, màu xám trung tính, không có accent nổi bật. Người dùng không phân biệt được đây là widget bên ngoài hay tính năng gốc của APEX.</div>
+      <span class="tag tag-gray">Seamless Blend</span>
+      <span class="tag tag-blue">Zero Disruption</span>
+      <span class="tag tag-gray">Minimal UI</span>
+      <div class="state-switcher">
+        <h3>Trạng thái</h3>
+        <button class="state-btn" onclick="showState('d2','trigger')">Trigger button (đóng)</button>
+        <button class="state-btn active" onclick="showState('d2','modules')">Panel mở — Module selection</button>
+        <button class="state-btn" onclick="showState('d2','questions')">Panel — Danh sách câu hỏi</button>
+        <button class="state-btn" onclick="showState('d2','loading')">Loading state</button>
+        <button class="state-btn" onclick="showState('d2','response')">Response + Action Buttons</button>
+        <button class="state-btn" onclick="showState('d2','edge')">Edge case — Không tìm thấy</button>
+      </div>
+    </div>
+    <div class="mockup-stage">
+      <div class="apex-bg">
+        <div class="apex-topbar">
+          <div class="dot" style="background:#4ADE80"></div>
+          <div class="dot" style="background:#FBBF24"></div>
+          <div class="dot" style="background:#F87171"></div>
+          <span class="logo-text">GreenSys — Oracle APEX</span>
+          <span class="nav-item">Sản xuất</span><span class="nav-item">CRM</span><span class="nav-item">Báo cáo</span>
+        </div>
+        <div class="apex-sidebar">
+          <div class="menu-item active">Kế hoạch SX</div>
+          <div class="menu-item">Lệnh sản xuất</div>
+          <div class="menu-item">Phiếu nhập</div>
+          <div class="menu-item">Nhật ký SX</div>
+        </div>
+        <div class="apex-content">
+          <div class="breadcrumb">Trang chủ / Sản xuất / Kế hoạch</div>
+          <div class="page-title">Kế hoạch sản xuất</div>
+          <div class="card"><h4>Thông tin đơn hàng</h4><div class="field-row"><div class="field"><label>Mã đơn hàng</label><div class="input-mock"></div></div><div class="field"><label>Ngày tạo</label><div class="input-mock"></div></div></div></div>
+        </div>
+      </div>
+      <div class="widget-container">
+        <div id="d2-trigger" class="state trigger-only">
+          <button class="d2-trigger"><svg viewBox="0 0 24 24"><path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm0 14H6l-2 2V4h16v12z"/></svg></button>
+        </div>
+        <div id="d2-modules" class="state visible">
+          <div class="d2-panel">
+            <div class="d2-header"><div class="title">GreenSys Assistant</div><button class="close-btn" style="color:rgba(255,255,255,.7);background:none;border:none;cursor:pointer;font-size:16px;">×</button></div>
+            <div class="d2-body">
+              <div class="d2-section-label">Bạn cần hỗ trợ về module nào?</div>
+              <div class="d2-module-list">
+                <button class="d2-module-btn"><div class="icon"></div>Sản xuất</button>
+                <button class="d2-module-btn"><div class="icon"></div>CRM</button>
+                <button class="d2-module-btn"><div class="icon"></div>Báo cáo</button>
+                <button class="d2-module-btn"><div class="icon"></div>Hệ thống</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div id="d2-questions" class="state">
+          <div class="d2-panel">
+            <div class="d2-header"><div class="title">Sản xuất — Câu hỏi</div><button style="color:rgba(255,255,255,.7);background:none;border:none;cursor:pointer;">×</button></div>
+            <div class="d2-body">
+              <button class="d1-back-btn" style="color:#9DA5B4;background:none;border:none;cursor:pointer;font-size:11px;">← Đổi module</button>
+              <div class="d2-section-label">Chọn câu hỏi</div>
+              <button class="d2-q-btn">Cách tạo phiếu nhập sản xuất?</button>
+              <button class="d2-q-btn">Quy trình tạo lệnh sản xuất?</button>
+              <button class="d2-q-btn">Ghi nhận nhật ký sản xuất?</button>
+              <button class="d2-q-btn">Tạo kế hoạch theo đơn hàng?</button>
+              <button class="d2-q-btn">Xem báo cáo tiến độ?</button>
+            </div>
+          </div>
+        </div>
+        <div id="d2-loading" class="state">
+          <div class="d2-panel">
+            <div class="d2-header"><div class="title">Sản xuất</div><button style="color:rgba(255,255,255,.7);background:none;border:none;cursor:pointer;">×</button></div>
+            <div class="d2-body">
+              <div class="d2-dots"><div class="d2-dot"></div><div class="d2-dot"></div><div class="d2-dot"></div></div>
+              <div class="d2-loading-text">Đang xử lý...</div>
+            </div>
+          </div>
+        </div>
+        <div id="d2-response" class="state">
+          <div class="d2-panel">
+            <div class="d2-header"><div class="title">Sản xuất</div><button style="color:rgba(255,255,255,.7);background:none;border:none;cursor:pointer;">×</button></div>
+            <div class="d2-body">
+              <div class="d2-response">
+                <div class="q-label">Cách tạo phiếu nhập sản xuất?</div>
+                <ol><li>Tạo định mức sản phẩm</li><li>Tạo đơn hàng bán</li><li>Tạo kế hoạch sản xuất</li><li>Tạo lệnh sản xuất</li><li>Ghi nhận lệnh sản xuất</li><li>Tạo phiếu nhập sản xuất</li></ol>
+                <div style="margin-top:12px;">
+                  <div style="font-size:10px;color:#9DA5B4;font-weight:600;text-transform:uppercase;margin-bottom:6px;">Thực hiện ngay</div>
+                  <button class="d2-action-btn">Tạo định mức</button>
+                  <button class="d2-action-btn">Tạo đơn hàng</button>
+                  <button class="d2-action-btn">Tạo kế hoạch SX</button>
+                  <button class="d2-action-btn">Tạo phiếu nhập</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div id="d2-edge" class="state">
+          <div class="d2-panel">
+            <div class="d2-header"><div class="title">Sản xuất</div><button style="color:rgba(255,255,255,.7);background:none;border:none;cursor:pointer;">×</button></div>
+            <div class="d2-body">
+              <div class="d2-response">
+                <p style="font-size:12px;color:#6B7280;line-height:1.5;margin-bottom:10px;">Không tìm thấy thông tin về vấn đề này. Đây có thể là lỗi kỹ thuật cần đội Support xem xét.</p>
+                <button class="d2-ticket-btn">Tạo ticket Support</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════ DIRECTION 3 ═══════════════════════════════════════ -->
+<div id="tab-3" class="tab-panel">
+  <div class="main-area">
+    <div class="direction-info">
+      <h2>Direction 3 · Modern Elevated</h2>
+      <div class="desc">Hiện đại, elevated. Header trắng với border accent đỏ, góc bo tròn 16px, pill-shaped action buttons. Cảm giác sản phẩm riêng biệt, có đầu tư thiết kế — không chỉ là tool.</div>
+      <span class="tag tag-orange">Modern Design</span>
+      <span class="tag tag-green">High Polish</span>
+      <span class="tag tag-blue">Brand Forward</span>
+      <div class="state-switcher">
+        <h3>Trạng thái</h3>
+        <button class="state-btn" onclick="showState('d3','trigger')">Trigger button (đóng)</button>
+        <button class="state-btn active" onclick="showState('d3','modules')">Panel mở — Module selection</button>
+        <button class="state-btn" onclick="showState('d3','questions')">Panel — Danh sách câu hỏi</button>
+        <button class="state-btn" onclick="showState('d3','loading')">Loading state</button>
+        <button class="state-btn" onclick="showState('d3','response')">Response + Action Buttons</button>
+        <button class="state-btn" onclick="showState('d3','edge')">Edge case — Không tìm thấy</button>
+      </div>
+    </div>
+    <div class="mockup-stage">
+      <div class="apex-bg">
+        <div class="apex-topbar"><div class="dot" style="background:#4ADE80"></div><div class="dot" style="background:#FBBF24"></div><div class="dot" style="background:#F87171"></div><span class="logo-text">GreenSys — Oracle APEX</span><span class="nav-item">Sản xuất</span><span class="nav-item">CRM</span></div>
+        <div class="apex-sidebar"><div class="menu-item active">Kế hoạch SX</div><div class="menu-item">Lệnh sản xuất</div><div class="menu-item">Phiếu nhập</div></div>
+        <div class="apex-content"><div class="breadcrumb">Trang chủ / Sản xuất</div><div class="page-title">Kế hoạch sản xuất</div><div class="card"><h4>Thông tin đơn hàng</h4><div class="field-row"><div class="field"><label>Mã đơn hàng</label><div class="input-mock"></div></div><div class="field"><label>Ngày tạo</label><div class="input-mock"></div></div></div></div></div>
+      </div>
+      <div class="widget-container">
+        <div id="d3-trigger" class="state trigger-only">
+          <button class="d3-trigger"><svg viewBox="0 0 24 24"><path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm0 14H6l-2 2V4h16v12z"/></svg></button>
+        </div>
+        <div id="d3-modules" class="state visible">
+          <div class="d3-panel">
+            <div class="d3-header">
+              <div><div class="title">GreenSys</div><div class="subtitle">Trợ lý nội bộ — Sản xuất & CRM</div></div>
+              <button class="close-btn" style="background:#F3F4F6;border:none;color:#6B7280;width:28px;height:28px;border-radius:50%;cursor:pointer;">×</button>
+            </div>
+            <div class="d3-body">
+              <div style="font-size:13px;color:#374151;margin-bottom:14px;">Bạn cần hỗ trợ gì hôm nay?</div>
+              <div class="d3-module-grid">
+                <button class="d3-module-btn"><span class="d3-module-icon">🏭</span>Sản xuất</button>
+                <button class="d3-module-btn"><span class="d3-module-icon">🤝</span>CRM</button>
+                <button class="d3-module-btn"><span class="d3-module-icon">📊</span>Báo cáo</button>
+                <button class="d3-module-btn"><span class="d3-module-icon">⚙️</span>Hệ thống</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div id="d3-questions" class="state">
+          <div class="d3-panel">
+            <div class="d3-header"><div><div class="title">Sản xuất</div><div class="subtitle">Chọn câu hỏi bên dưới</div></div><button style="background:#F3F4F6;border:none;color:#6B7280;width:28px;height:28px;border-radius:50%;cursor:pointer;">×</button></div>
+            <div class="d3-body">
+              <button class="d3-back">← Đổi module</button>
+              <div class="d3-q-card">Cách tạo phiếu nhập sản xuất?</div>
+              <div class="d3-q-card">Quy trình tạo lệnh sản xuất từ đầu?</div>
+              <div class="d3-q-card">Cách ghi nhận nhật ký sản xuất?</div>
+              <div class="d3-q-card">Tạo kế hoạch sản xuất theo đơn hàng?</div>
+              <div class="d3-q-card">Xem báo cáo tiến độ sản xuất ở đâu?</div>
+            </div>
+          </div>
+        </div>
+        <div id="d3-loading" class="state">
+          <div class="d3-panel">
+            <div class="d3-header"><div><div class="title">GreenSys</div></div><button style="background:#F3F4F6;border:none;color:#6B7280;width:28px;height:28px;border-radius:50%;cursor:pointer;">×</button></div>
+            <div class="d3-body">
+              <div class="d3-loading"><div class="d3-spinner"></div><div class="d3-loading-text">Đang tìm kiếm tài liệu...</div></div>
+            </div>
+          </div>
+        </div>
+        <div id="d3-response" class="state">
+          <div class="d3-panel">
+            <div class="d3-header"><div><div class="title">Sản xuất</div></div><button style="background:#F3F4F6;border:none;color:#6B7280;width:28px;height:28px;border-radius:50%;cursor:pointer;">×</button></div>
+            <div class="d3-body">
+              <div class="d3-response">
+                <div class="q-bubble">Cách tạo phiếu nhập sản xuất?</div>
+                <p style="font-weight:600;margin-bottom:8px;">Thực hiện theo thứ tự:</p>
+                <ol><li>Tạo định mức sản phẩm</li><li>Tạo đơn hàng bán</li><li>Tạo kế hoạch sản xuất</li><li>Tạo lệnh sản xuất</li><li>Ghi nhận lệnh sản xuất</li><li>Tạo phiếu nhập sản xuất</li></ol>
+                <div class="d3-action-section">
+                  <div class="d3-action-label">Thực hiện ngay</div>
+                  <button class="d3-action-btn">→ Tạo định mức</button>
+                  <button class="d3-action-btn">→ Tạo đơn hàng</button>
+                  <button class="d3-action-btn">→ Tạo kế hoạch SX</button>
+                  <button class="d3-action-btn">→ Tạo phiếu nhập</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div id="d3-edge" class="state">
+          <div class="d3-panel">
+            <div class="d3-header"><div><div class="title">GreenSys</div></div><button style="background:#F3F4F6;border:none;color:#6B7280;width:28px;height:28px;border-radius:50%;cursor:pointer;">×</button></div>
+            <div class="d3-body">
+              <div class="d3-edge">
+                <div class="d3-edge-icon">🔍</div>
+                <div class="d3-edge-msg">Tôi không tìm thấy thông tin về vấn đề này. Đây có thể là lỗi kỹ thuật cần đội Support xem xét.</div>
+                <button class="d3-ticket-btn">Tạo ticket Support</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════ DIRECTION 4 ═══════════════════════════════════════ -->
+<div id="tab-4" class="tab-panel">
+  <div class="main-area">
+    <div class="direction-info">
+      <h2>Direction 4 · Compact Pro</h2>
+      <div class="desc">Nhỏ gọn hơn (360px), khoảng cách chặt hơn, module dạng chip ngang. Phù hợp cho người dùng đã quen, muốn truy cập nhanh mà không cần panel lớn. Ít intrusive nhất.</div>
+      <span class="tag tag-gray">Compact</span>
+      <span class="tag tag-blue">Power User</span>
+      <span class="tag tag-green">Least Intrusive</span>
+      <div class="state-switcher">
+        <h3>Trạng thái</h3>
+        <button class="state-btn" onclick="showState('d4','trigger')">Trigger button (đóng)</button>
+        <button class="state-btn active" onclick="showState('d4','modules')">Panel mở — Module selection</button>
+        <button class="state-btn" onclick="showState('d4','questions')">Panel — Danh sách câu hỏi</button>
+        <button class="state-btn" onclick="showState('d4','loading')">Loading state</button>
+        <button class="state-btn" onclick="showState('d4','response')">Response + Action Buttons</button>
+        <button class="state-btn" onclick="showState('d4','edge')">Edge case — Không tìm thấy</button>
+      </div>
+    </div>
+    <div class="mockup-stage">
+      <div class="apex-bg">
+        <div class="apex-topbar"><div class="dot" style="background:#4ADE80"></div><div class="dot" style="background:#FBBF24"></div><div class="dot" style="background:#F87171"></div><span class="logo-text">GreenSys — Oracle APEX</span><span class="nav-item">Sản xuất</span><span class="nav-item">CRM</span></div>
+        <div class="apex-sidebar"><div class="menu-item active">Kế hoạch SX</div><div class="menu-item">Lệnh sản xuất</div><div class="menu-item">Phiếu nhập</div></div>
+        <div class="apex-content"><div class="breadcrumb">Trang chủ / Sản xuất</div><div class="page-title">Kế hoạch sản xuất</div><div class="card"><h4>Thông tin</h4><div class="field-row"><div class="field"><label>Mã đơn</label><div class="input-mock"></div></div><div class="field"><label>Ngày</label><div class="input-mock"></div></div></div></div></div>
+      </div>
+      <div class="widget-container">
+        <div id="d4-trigger" class="state trigger-only">
+          <button class="d4-trigger"><svg viewBox="0 0 24 24"><path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm0 14H6l-2 2V4h16v12z"/></svg></button>
+        </div>
+        <div id="d4-modules" class="state visible">
+          <div class="d4-panel">
+            <div class="d4-header"><div class="title">GreenSys</div><div class="badge">AI</div><button class="close-btn" style="color:rgba(255,255,255,.6);background:none;border:none;cursor:pointer;margin-left:auto;">×</button></div>
+            <div class="d4-body">
+              <div style="font-size:11px;color:#9DA5B4;margin-bottom:8px;">Chọn module:</div>
+              <div class="d4-module-row">
+                <button class="d4-module-chip active">Sản xuất</button>
+                <button class="d4-module-chip">CRM</button>
+                <button class="d4-module-chip">Báo cáo</button>
+              </div>
+              <div class="d4-divider"></div>
+              <div class="d4-q-list">
+                <div class="d4-q-item">Cách tạo phiếu nhập sản xuất?</div>
+                <div class="d4-q-item">Quy trình tạo lệnh sản xuất?</div>
+                <div class="d4-q-item">Ghi nhận nhật ký sản xuất?</div>
+                <div class="d4-q-item">Tạo kế hoạch theo đơn hàng?</div>
+                <div class="d4-q-item">Xem báo cáo tiến độ?</div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div id="d4-questions" class="state">
+          <div class="d4-panel">
+            <div class="d4-header"><div class="title">GreenSys — Sản xuất</div><button style="color:rgba(255,255,255,.6);background:none;border:none;cursor:pointer;margin-left:auto;">×</button></div>
+            <div class="d4-body">
+              <div class="d4-q-list">
+                <div class="d4-q-item">Cách tạo phiếu nhập sản xuất?</div>
+                <div class="d4-q-item">Quy trình tạo lệnh sản xuất?</div>
+                <div class="d4-q-item">Ghi nhận nhật ký sản xuất?</div>
+                <div class="d4-q-item">Tạo kế hoạch theo đơn hàng?</div>
+                <div class="d4-q-item">Xem báo cáo tiến độ?</div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div id="d4-loading" class="state">
+          <div class="d4-panel">
+            <div class="d4-header"><div class="title">GreenSys</div><button style="color:rgba(255,255,255,.6);background:none;border:none;cursor:pointer;margin-left:auto;">×</button></div>
+            <div class="d4-body">
+              <div class="d4-loading"><div class="d4-dots"><div class="d4-dot"></div><div class="d4-dot"></div><div class="d4-dot"></div></div><div class="d4-loading-text">Đang tìm kiếm...</div></div>
+            </div>
+          </div>
+        </div>
+        <div id="d4-response" class="state">
+          <div class="d4-panel">
+            <div class="d4-header"><div class="title">Sản xuất</div><button style="color:rgba(255,255,255,.6);background:none;border:none;cursor:pointer;margin-left:auto;">×</button></div>
+            <div class="d4-body">
+              <div class="d4-response">
+                <div class="q-tag">Cách tạo phiếu nhập sản xuất?</div>
+                <ol><li>Tạo định mức sản phẩm</li><li>Tạo đơn hàng bán</li><li>Tạo kế hoạch sản xuất</li><li>Tạo lệnh sản xuất</li><li>Ghi nhận lệnh sản xuất</li><li>Tạo phiếu nhập sản xuất</li></ol>
+                <div class="d4-action-row">
+                  <button class="d4-action-btn">Tạo định mức</button>
+                  <button class="d4-action-btn">Tạo đơn hàng</button>
+                  <button class="d4-action-btn">Kế hoạch SX</button>
+                  <button class="d4-action-btn">Tạo phiếu nhập</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div id="d4-edge" class="state">
+          <div class="d4-panel">
+            <div class="d4-header"><div class="title">GreenSys</div><button style="color:rgba(255,255,255,.6);background:none;border:none;cursor:pointer;margin-left:auto;">×</button></div>
+            <div class="d4-body">
+              <div class="d4-edge-msg">Không tìm thấy thông tin về vấn đề này. Đây có thể là lỗi kỹ thuật cần Support xem xét.</div>
+              <button class="d4-ticket-btn">Tạo ticket Support</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+function switchTab(n) {
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + n).classList.add('active');
+  document.querySelectorAll('.tab-btn')[n-1].classList.add('active');
+}
+
+function showState(dir, state) {
+  // Hide all states for this direction
+  document.querySelectorAll('[id^="' + dir + '-"]').forEach(el => {
+    el.classList.remove('visible');
+    el.style.display = 'none';
+  });
+  // Show selected
+  var el = document.getElementById(dir + '-' + state);
+  if (el) { el.classList.add('visible'); el.style.display = 'block'; }
+  // Update state buttons in current active tab
+  var activeTab = document.querySelector('.tab-panel.active');
+  if (activeTab) {
+    activeTab.querySelectorAll('.state-btn').forEach(function(btn) {
+      btn.classList.remove('active');
+      if (btn.getAttribute('onclick') && btn.getAttribute('onclick').includes("'" + state + "'")) {
+        btn.classList.add('active');
+      }
+    });
+  }
+}
+
+// Init
+document.querySelectorAll('[id^="d1-"], [id^="d2-"], [id^="d3-"], [id^="d4-"]').forEach(function(el) {
+  if (!el.classList.contains('visible')) { el.style.display = 'none'; }
+});
+document.querySelectorAll('.visible').forEach(function(el) { el.style.display = 'block'; });
+</script>
+</body>
+</html>

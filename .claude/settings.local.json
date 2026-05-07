@@ -6,7 +6,8 @@
       "PowerShell($env:PYTHONIOENCODING = \"utf-8\"; python3 \"C:\\\\ODA_ORACLE\\\\_bmad\\\\scripts\\\\resolve_customization.py\" --skill \"C:\\\\ODA_ORACLE\\\\.claude\\\\skills\\\\bmad-agent-pm\" --key agent)",
       "PowerShell($env:PYTHONIOENCODING = \"utf-8\"; python3 \"C:\\\\ODA_ORACLE\\\\_bmad\\\\scripts\\\\resolve_customization.py\" --skill \"C:\\\\ODA_ORACLE\\\\.claude\\\\skills\\\\bmad-create-prd\" --key workflow)",
       "WebFetch(domain:www.oracle.com)",
-      "WebSearch"
+      "WebSearch",
+      "PowerShell(Get-ChildItem D:\\\\oda-apex | Where-Object { $_.Name -ne '.agents' } | Format-Table Name, LastWriteTime)"
     ]
   }
 }

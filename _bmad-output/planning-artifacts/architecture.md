@@ -1,5 +1,8 @@
 ---
-stepsCompleted: [1, 2, 3, 4, 5, 6]
+stepsCompleted: [1, 2, 3, 4, 5, 6, 7, 8]
+lastStep: 8
+status: 'complete'
+completedAt: '2026-05-07'
 inputDocuments:
   - "_bmad-output/planning-artifacts/prd.md"
   - "_bmad-output/planning-artifacts/ux-design-specification.md"
@@ -391,6 +394,39 @@ async with httpx.AsyncClient(timeout=15.0) as client:
 
 **HTTP Status Codes:** 200 success · 400 bad request · 500 server error · 503 Ollama unavailable
 
+**Request/Response Schema — `GET /api/v1/questions`:**
+```
+GET /api/v1/questions?module=san_xuat
+Header: X-Apex-User: MINH.NGUYEN
+```
+```json
+{
+  "questions": [
+    {"id": "san_xuat_001", "text": "Cách tạo phiếu nhập sản xuất?"},
+    {"id": "san_xuat_002", "text": "Cách tạo lệnh sản xuất?"}
+  ]
+}
+```
+Phục vụ FR3 — widget load danh sách câu hỏi gợi ý theo module. `id` tương ứng với `question_id` trong `/api/v1/query` request.
+
+**Request/Response Schema — `GET /api/v1/history`:**
+```
+GET /api/v1/history?limit=20
+Header: X-Apex-User: MINH.NGUYEN
+```
+```json
+{
+  "history": [
+    {
+      "question_text": "Cách tạo phiếu nhập sản xuất?",
+      "answer_html": "<ol><li>...</li></ol>",
+      "created_at": "2026-05-05T10:30:00+07:00"
+    }
+  ]
+}
+```
+Phục vụ FR19–FR20 — per-user history. Backend filter theo `X-Apex-User` header, không nhận `apex_user` qua query param để tránh spoofing.
+
 ### Frontend Architecture (APEX Plugin)
 
 | Quyết định | Lựa chọn | Rationale |
@@ -615,3 +651,138 @@ python scripts/reindex_all.py
 # Manual backup
 python scripts/backup_chroma.py
 ```
+
+## Architecture Validation Results
+
+### Coherence Validation ✅
+
+**Decision Compatibility:**
+Toàn bộ technology stack (FastAPI 0.136.1 · uvicorn · httpx · ChromaDB 1.5.8 · sentence-transformers · python-oracledb) tương thích với nhau. ChromaDB Embedded (in-process) yêu cầu `--workers 1` đã được ghi nhận đúng chỗ trong deployment config. Conflict NFR14 vs UX Spec (same-tab redirect vs `window.open(_blank)`) đã được resolve rõ ràng và documented — không để lại ambiguity cho AI agent.
+
+**Pattern Consistency:**
+Naming conventions nhất quán xuyên suốt: `snake_case` Python · `GREENSYS_` Oracle tables · `.gs-` CSS classes · `greensys_{module}` ChromaDB collections. Error response format `{"error": {"code": ..., "message": ...}}` nhất quán giữa backend và APEX plugin handler. `showEdgeState()` là single handler cho mọi failure path — không có dead end.
+
+**Structure Alignment:**
+Project structure map trực tiếp đến FRs. Boundaries được định nghĩa rõ ràng: APEX Plugin ↔ FastAPI (HTTP) · FastAPI ↔ ChromaDB (in-process) · FastAPI ↔ Ollama (localhost) · FastAPI ↔ Oracle DB (TCP thin mode). Integration points fully documented.
+
+### Requirements Coverage Validation ✅
+
+**Functional Requirements Coverage:**
+
+| FR Group | Architectural Support |
+|----------|----------------------|
+| FR1–FR6 Widget Interface | `greensys-widget.js` — floating widget, module selection, navigation |
+| FR7–FR10 AI Engine | `rag/pipeline.py` + `embedder.py` + `vectorstore.py` |
+| FR12–FR14 Action Integration | `schemas.py` action_buttons schema + `window.open(_blank)` |
+| FR15–FR17 Support Escalation | `fallback_to_ticket` flag + `showEdgeState()` |
+| FR18 APEX Session reuse | `$v('APP_USER')` → `X-Apex-User` header |
+| FR19–FR20 History | `db/history.py` + `GREENSYS_CHAT_HISTORY` + `/api/v1/history` |
+| FR21–FR23 DataLake Admin | `ingest.py` + `chunker.py` + `documents/` directory |
+| FR11, FR24–FR33 (Phase 2–3) | Deferred rõ ràng — không block Phase 1 |
+
+**Non-Functional Requirements Coverage:**
+
+| NFR | Status |
+|-----|--------|
+| NFR1 (<10s response) | Ollama timeout=15s hard limit · ChromaDB in-process · heading-aware chunking |
+| NFR2 (<2s widget load) | Vanilla JS · Region Plugin on Page 0 |
+| NFR3/17 (concurrent sessions) | Xem Gap Analysis — Phase 1 behavior documented |
+| NFR4 (≥80% accuracy) | paraphrase-multilingual-MiniLM-L12-v2 + quality chunking strategy |
+| NFR5 (100% on-premise) | Không external API, CDN, hay cloud service nào |
+| NFR6 (APEX auth reuse) | X-Apex-User header từ APEX built-in `$v('APP_USER')` |
+| NFR7 (per-user isolation) | Filter `apex_user` trên GREENSYS_CHAT_HISTORY; history endpoint dùng header |
+| NFR9 (24/7) | NSSM Windows Service với auto-restart |
+| NFR10 (graceful degradation) | showEdgeState() cho mọi error path — không treo UI |
+| NFR11 (backup) | scripts/backup_chroma.py via Windows Task Scheduler hàng đêm |
+| NFR12 (APEX 24.2 compat) | Region Plugin API · .gs- prefix · jQuery-compatible vanilla JS |
+| NFR13 (cross-browser) | Vanilla JS — không phụ thuộc framework browser-specific |
+
+### Implementation Readiness Validation ✅
+
+**Decision Completeness:**
+Tất cả critical decisions có version cụ thể. Prompt templates có vị trí rõ (`app/prompts/*.txt`). Backend URL config qua APEX Application Setting tránh hardcode trong JS. Embedding model nhất quán giữa ingest và query pipeline.
+
+**Structure Completeness:**
+Directory structure chi tiết đến từng file với FR mapping. SQL scripts, test structure, scripts, và backup mechanism đều có chỗ cụ thể. Document frontmatter convention rõ ràng cho DataLake files.
+
+**Pattern Completeness:**
+6 vùng xung đột tiềm năng đã được giải quyết: Naming · Structure · Format · API Response · Error Handling · Loading State. Mọi pattern có ví dụ ✅/❌ cụ thể — AI agent có thể implement nhất quán mà không cần đoán.
+
+### Gap Analysis Results
+
+**Important Gap — Concurrent Request Handling (Phase 1):**
+NFR17 yêu cầu 20 phiên đồng thời với response < 10s. Ollama thực hiện inference single-threaded.
+
+**Phase 1 behavior được chấp nhận:** Requests xếp hàng tự nhiên tại Ollama. Với 10–20 internal users, peak load thực tế thấp hơn nhiều so với 20 đồng thời liên tục. Nếu queue dài → request bị Ollama delay → FastAPI timeout sau 15s → `showEdgeState()` trigger → người dùng tạo ticket Support. Behavior này chấp nhận được cho MVP nội bộ. Request queue (Phase 2) sẽ cải thiện UX khi load tăng.
+
+**Gaps đã được giải quyết trong session này:**
+- `GET /api/v1/questions` và `GET /api/v1/history` schema đã được bổ sung vào phần API & Communication ✅
+
+**Nice-to-Have Gap:**
+Hướng dẫn tạo APEX Application Setting (`BACKEND_URL`) qua APEX Builder chưa có trong doc — nên bổ sung vào README của `greensys-apex-plugin/`.
+
+### Architecture Completeness Checklist
+
+**Requirements Analysis**
+
+- [x] Project context thoroughly analyzed
+- [x] Scale and complexity assessed
+- [x] Technical constraints identified
+- [x] Cross-cutting concerns mapped
+
+**Architectural Decisions**
+
+- [x] Critical decisions documented with versions
+- [x] Technology stack fully specified
+- [x] Integration patterns defined
+- [x] Performance considerations addressed
+
+**Implementation Patterns**
+
+- [x] Naming conventions established
+- [x] Structure patterns defined
+- [x] Communication patterns specified
+- [x] Process patterns documented
+
+**Project Structure**
+
+- [x] Complete directory structure defined
+- [x] Component boundaries established
+- [x] Integration points mapped
+- [x] Requirements to structure mapping complete
+
+### Architecture Readiness Assessment
+
+**Overall Status:** READY FOR IMPLEMENTATION
+
+**Confidence Level:** High — tất cả 16 checklist items đã pass, không có Critical Gap nào còn mở.
+
+**Key Strengths:**
+- Solo developer constraint được tôn trọng xuyên suốt — boring technology, zero framework lock-in, tối giản services
+- Graceful degradation được thiết kế ở mọi layer — không có failure path nào dẫn đến dead end
+- On-premise security đảm bảo tuyệt đối — không có external API nào trong Phase 1
+- Pattern enforcement rõ ràng với ví dụ cụ thể — AI agent có thể implement nhất quán
+- ChromaDB Embedded eliminates service complexity — 2 services thay vì 3
+
+**Areas for Future Enhancement:**
+- Phase 2: Request queue / worker pool cho concurrent LLM calls
+- Phase 2: APEX session validation qua Oracle DB (nâng cấp từ header trust)
+- Phase 2: Response caching cho câu hỏi identical
+- `greensys-apex-plugin/README.md`: Hướng dẫn tạo APEX Application Setting qua APEX Builder
+
+### Implementation Handoff
+
+**AI Agent Guidelines:**
+- Follow all architectural decisions exactly as documented
+- Use implementation patterns consistently across all components
+- Respect project structure and boundaries
+- Refer to this document for all architectural questions
+- Enforce Enforcement Guidelines (9 rules) trong mọi file được tạo
+
+**First Implementation Priority:**
+```bash
+mkdir greensys-backend && cd greensys-backend
+python -m venv venv && venv\Scripts\activate
+pip install fastapi==0.136.1 "uvicorn[standard]" httpx chromadb==1.5.8 sentence-transformers pydantic-settings python-dotenv
+```
+Sau đó tạo `app/main.py`, `app/config.py`, `app/schemas.py` — foundation trước khi implement bất kỳ route nào.

@@ -1,0 +1,357 @@
+/* GreenSys Widget — all classes prefixed .gs- */
+
+/* ── Container ─────────────────────────────────────── */
+.gs-container {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  z-index: 9999;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+  color: #1a1a2e;
+}
+
+/* ── Floating trigger button ───────────────────────── */
+.gs-trigger {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: #2563eb;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 4px 16px rgba(37, 99, 235, 0.45);
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+  user-select: none;
+}
+
+.gs-trigger:hover {
+  transform: scale(1.08);
+  box-shadow: 0 6px 20px rgba(37, 99, 235, 0.55);
+}
+
+.gs-trigger:focus-visible {
+  outline: 3px solid #93c5fd;
+  outline-offset: 2px;
+}
+
+.gs-trigger-icon {
+  width: 26px;
+  height: 26px;
+}
+
+/* ── Panel ─────────────────────────────────────────── */
+.gs-panel {
+  position: absolute;
+  bottom: 64px;
+  right: 0;
+  width: 360px;
+  max-height: 560px;
+  background: #fff;
+  border-radius: 16px;
+  box-shadow: 0 8px 40px rgba(0, 0, 0, 0.18);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  animation: gs-slide-up 0.22s ease;
+}
+
+.gs-hidden {
+  display: none !important;
+}
+
+@keyframes gs-slide-up {
+  from { opacity: 0; transform: translateY(12px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ── Header ────────────────────────────────────────── */
+.gs-panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 16px;
+  background: #2563eb;
+  color: #fff;
+  flex-shrink: 0;
+}
+
+.gs-panel-title {
+  font-weight: 600;
+  font-size: 15px;
+  letter-spacing: 0.01em;
+}
+
+.gs-close-btn {
+  background: none;
+  border: none;
+  color: #fff;
+  font-size: 16px;
+  cursor: pointer;
+  padding: 2px 6px;
+  border-radius: 4px;
+  opacity: 0.85;
+  transition: opacity 0.15s;
+}
+
+.gs-close-btn:hover { opacity: 1; }
+
+/* ── Body / scrollable area ────────────────────────── */
+.gs-panel-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.gs-panel-body::-webkit-scrollbar { width: 4px; }
+.gs-panel-body::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 2px; }
+
+/* ── Section title ─────────────────────────────────── */
+.gs-section-title {
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #64748b;
+  margin-bottom: 4px;
+}
+
+/* ── Module buttons ────────────────────────────────── */
+.gs-module-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.gs-module-btn {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  background: #f1f5f9;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 10px;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 500;
+  color: #1e293b;
+  text-align: left;
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.gs-module-btn:hover {
+  background: #e0f2fe;
+  border-color: #7dd3fc;
+}
+
+.gs-module-icon { font-size: 18px; }
+
+/* ── Question buttons ──────────────────────────────── */
+.gs-question-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.gs-question-btn {
+  padding: 10px 12px;
+  background: #f8fafc;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 13.5px;
+  color: #1e40af;
+  text-align: left;
+  line-height: 1.4;
+  transition: background 0.12s, border-color 0.12s;
+}
+
+.gs-question-btn:hover {
+  background: #eff6ff;
+  border-color: #93c5fd;
+}
+
+/* ── Breadcrumb ─────────────────────────────────────── */
+.gs-breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 2px;
+}
+
+.gs-breadcrumb-label {
+  font-size: 13px;
+  color: #475569;
+  font-weight: 500;
+}
+
+.gs-back-btn {
+  background: none;
+  border: none;
+  color: #2563eb;
+  font-size: 13px;
+  cursor: pointer;
+  padding: 2px 0;
+  font-weight: 500;
+  transition: color 0.12s;
+}
+
+.gs-back-btn:hover { color: #1d4ed8; text-decoration: underline; }
+
+/* ── Question label (in answer view) ───────────────── */
+.gs-question-label {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #334155;
+  padding: 8px 10px;
+  background: #f1f5f9;
+  border-radius: 6px;
+  border-left: 3px solid #2563eb;
+}
+
+/* ── Answer content ─────────────────────────────────── */
+.gs-answer {
+  font-size: 13.5px;
+  line-height: 1.65;
+  color: #1e293b;
+}
+
+.gs-answer ol {
+  padding-left: 20px;
+  margin: 6px 0;
+}
+
+.gs-answer li {
+  margin-bottom: 6px;
+}
+
+.gs-answer strong {
+  color: #1e40af;
+}
+
+/* ── Action buttons ─────────────────────────────────── */
+.gs-action-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.gs-action-btn {
+  padding: 9px 14px;
+  background: #2563eb;
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 13.5px;
+  font-weight: 500;
+  text-align: center;
+  transition: background 0.15s, transform 0.1s;
+}
+
+.gs-action-btn:hover {
+  background: #1d4ed8;
+  transform: translateY(-1px);
+}
+
+.gs-action-btn:active { transform: translateY(0); }
+
+/* ── Suggested questions ────────────────────────────── */
+.gs-suggested {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+/* ── Ticket button ──────────────────────────────────── */
+.gs-ticket-wrap {
+  margin-top: auto;
+  padding-top: 10px;
+  border-top: 1px solid #f1f5f9;
+}
+
+.gs-ticket-btn {
+  width: 100%;
+  padding: 9px;
+  background: #fff;
+  color: #64748b;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 13px;
+  transition: background 0.12s, color 0.12s;
+}
+
+.gs-ticket-btn:hover {
+  background: #fff7ed;
+  color: #ea580c;
+  border-color: #fed7aa;
+}
+
+/* ── Loading state ──────────────────────────────────── */
+.gs-loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 32px 0;
+}
+
+.gs-loading-text {
+  font-size: 13px;
+  color: #64748b;
+}
+
+.gs-spinner {
+  width: 28px;
+  height: 28px;
+  border: 3px solid #e2e8f0;
+  border-top-color: #2563eb;
+  border-radius: 50%;
+  animation: gs-spin 0.75s linear infinite;
+}
+
+@keyframes gs-spin {
+  to { transform: rotate(360deg); }
+}
+
+/* ── Edge state ─────────────────────────────────────── */
+.gs-edge-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 20px 8px;
+  text-align: center;
+}
+
+.gs-edge-icon { font-size: 32px; }
+
+.gs-edge-message {
+  font-size: 13.5px;
+  color: #475569;
+  line-height: 1.6;
+}
+
+/* ── Empty state ────────────────────────────────────── */
+.gs-empty {
+  font-size: 13px;
+  color: #94a3b8;
+  text-align: center;
+  padding: 20px 0;
+}
+
+/* ── Responsive: narrow screens ────────────────────── */
+@media (max-width: 420px) {
+  .gs-panel {
+    width: calc(100vw - 32px);
+    right: 0;
+  }
+}

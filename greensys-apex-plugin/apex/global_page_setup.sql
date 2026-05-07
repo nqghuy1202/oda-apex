@@ -1,0 +1,25 @@
+-- GreenSys Widget — Global Page (Page 0) Setup Guide
+-- Run these steps in APEX Builder after registering the plugin.
+--
+-- PURPOSE: Place the GreenSys Region Plugin on Page 0 so it appears
+--          automatically on every page of the application.
+--
+-- STEPS IN APEX BUILDER:
+--   1. Open your application in APEX Builder
+--   2. Navigate to: Page Designer > Page 0 (Global Page)
+--   3. In the Regions panel, click [+] to add a new Region
+--   4. Set:
+--        Title         : GreenSys Widget (will not be visible)
+--        Type          : [GreenSys Widget] (your registered plugin)
+--        Template      : Blank with Attributes (no visible chrome)
+--        Position      : After Footer (or Body 3)
+--   5. Save Page 0
+--   6. Run any page in the application — the floating button should appear
+--
+-- VERIFY: Open browser DevTools > Console, check for GreenSysWidget.init call
+--         and no JS errors.
+--
+-- NOTE: Page 0 regions render on every page. The plugin adds CSS/JS only once
+--       due to APEX deduplication in apex_javascript.add_library.
+
+SELECT 'Place the Region Plugin on Page 0 via APEX Builder (no SQL required)' AS instruction FROM DUAL;
